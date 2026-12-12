@@ -8,7 +8,7 @@ All five gitlinks matched the remote target branch HEAD at review time. Componen
 
 | Repository | Verified base and target | Documentation commit | Draft PR |
 | --- | --- | --- | --- |
-| Integration | `965c9d559528ee5831611ef6d77e48f2ca5d4e16` on `main` | Head of this report's branch | Integration PR into `main` |
+| Integration | `965c9d559528ee5831611ef6d77e48f2ca5d4e16` on `main` | `b85e2995e10c6425ef0be4ddbf947338e0138e8f` plus this verification record | [#1](https://github.com/PhDuy2005/DoAn1_BhpWebsite/pull/1) |
 | API Gateway | `63a8e64823ee4aeb27577f9b8875258b97b3b343` on `main` | `e87739c26308fcd886cb298f5c4cc0957efc46ad` | [#1](https://github.com/PhDuy2005/BhpWebsite_ApiGateway/pull/1) |
 | Management Service | `2e3c410cb5bc6a30949f7838686aa6d851acb020` on `main` | `fa708129c1ebfb5ba9117336ea13843ae12f0418` | [#2](https://github.com/PhDuy2005/ManagementService_BhpWebbsite/pull/2) |
 | Exam Service | `fe693a6d9537353d0f44e1cdf7818d7baf99d1c4` on `main` | `0b9604de5701899f7a7efe1208f09442876acd5f` | [#2](https://github.com/PhDuy2005/ExamService/pull/2) |
@@ -50,6 +50,8 @@ All five gitlinks matched the remote target branch HEAD at review time. Componen
 | OMR metrics and public demo accounts | BLOCKED | No approved labeled corpus or synthetic demo account set was available. The [evaluation plan](../omr-evaluation.md) defines measurements and reporting. |
 | Public-data clearance | NOT VERIFIED | Six UI screenshots and two OMR images were visually sampled. The displayed candidate masks are present, but a visual review does not establish consent, data provenance or clearance of tracked history. |
 | Common CI on integration baseline | FAIL | Run #10 failed at checkout. Earlier successes cover their own revisions. |
+| Common CI after the documentation update | FAIL | Both the [pull-request run](https://github.com/PhDuy2005/DoAn1_BhpWebsite/actions/runs/48951129330) and the [push run](https://github.com/PhDuy2005/DoAn1_BhpWebsite/actions/runs/48951115908) at `b85e299` failed at checkout in all five source jobs. The pull-request log again shows the initial integration fetch failing with exit 128 before submodule checkout. |
+| Scoring component PR CI | PASS | [Scoring PR run](https://github.com/PhDuy2005/BhpWebsite_ScoringService/actions/runs/48951095491) at `ad7f053` passed its Python checks and Docker build. |
 
 The Compose smoke used Docker Desktop on Windows with Docker Engine 29.9.2, Compose 5.6.1 and loopback host ports. The full-stack attempts ran `docker compose -p bhp-docs-smoke --env-file .env.example -f docker-compose.yml -f local-smoke.yml up --build -d` with disposable environment values and empty init scripts. The partial smoke used the same project and overrides with `up --no-build -d --wait management-db exam-db scoring-service` and `up --no-build --no-deps -d frontend`. A synthetic value serialized by the built Scoring image confirmed that the legacy field uses the expected wire tag and string encoding. This check covered one field in isolation. It did not exercise the Java client or a real OMR job. `docker compose down` removed the test containers and network while retaining the isolated volumes.
 
