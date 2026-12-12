@@ -71,7 +71,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -122,7 +122,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -181,7 +181,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -233,7 +233,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Build Docker image
         run: docker build -f ${{ matrix.dockerfile }} -t doan1-${{ matrix.image }}:${{ github.sha }} ${{ matrix.context }}
