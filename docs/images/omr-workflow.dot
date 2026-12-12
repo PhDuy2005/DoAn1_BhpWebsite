@@ -1,0 +1,19 @@
+digraph G { graph [bgcolor="#ffffff", pad="0.30", nodesep="0.45", ranksep="0.65", fontname="Lato", fontsize=22, fontcolor="#172b42", labelloc=t, labeljust=l, splines=polyline];
+node [shape=box, style="rounded,filled", color="#b7c9d8", fillcolor="#f1f6fb", fontname="Lato", fontsize=13, fontcolor="#172b42", margin="0.20,0.14", penwidth=1.2];
+edge [color="#49677f", fontname="Lato", fontsize=10, fontcolor="#38536a", arrowsize=0.75, penwidth=1.25];
+ graph [label="02   |   PAPER EXAM & OMR WORKFLOW\nAsynchronous job · per-page results · server-side grading", rankdir=TB];
+ upload [label="Staff uploads scanned PDF\nPOST /api/v1/omr/scoring-jobs", fillcolor="#e9f3ff",color="#83a9d3"];
+ create [label="Exam Service creates job\nSave PDF to shared storage · return 202", fillcolor="#e7f5ee",color="#89b9a0"];
+ grpc [label="Async worker calls ReadOmr\nScoring Service reads PDF from shared storage", fillcolor="#fff1de",color="#d9b37e"];
+ detect [label="Render each page · detect marks\nStudent code, paper code, MCQ / TFQ / SAQ\nStream page payload or error", fillcolor="#fff1de",color="#d9b37e"];
+ check [label="Valid page payload?",shape=diamond,style=filled,fillcolor="#f1f6fb"];
+ resolve [label="Exam Service resolves student via Management gRPC\nMap answers to exam-paper snapshot",fillcolor="#e7f5ee",color="#89b9a0"];
+ grade [label="Import attempt · apply scoring rules\nPersist page result and score",fillcolor="#e7f5ee",color="#89b9a0"];
+ failed [label="Record failed page\n(error or import failure)",fillcolor="#fcebea",color="#d29d9a"];
+ end [label="Stream ends → update job status\nClient polls GET /api/v1/omr/scoring-jobs/{jobUuid}",fillcolor="#e9f3ff",color="#83a9d3"];
+ fatal [label="RPC / worker exception\nMark job FAILED",fillcolor="#fcebea",color="#d29d9a"];
+ upload -> create -> grpc -> detect -> check;
+ check -> resolve [label=" yes"]; check -> failed [label=" no"]; resolve -> grade; resolve -> failed [label=" import error",style=dashed];
+ grade -> end; failed -> end; grpc -> fatal [label=" exception",style=dashed];
+ {rank=same;resolve;failed} {rank=same;end;fatal}
+}

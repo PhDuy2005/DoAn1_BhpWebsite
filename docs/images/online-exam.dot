@@ -1,0 +1,16 @@
+digraph G { graph [bgcolor="#ffffff", pad="0.30", nodesep="0.45", ranksep="0.65", fontname="Lato", fontsize=22, fontcolor="#172b42", labelloc=t, labeljust=l, splines=polyline];
+node [shape=box, style="rounded,filled", color="#b7c9d8", fillcolor="#f1f6fb", fontname="Lato", fontsize=13, fontcolor="#172b42", margin="0.20,0.14", penwidth=1.2];
+edge [color="#49677f", fontname="Lato", fontsize=10, fontcolor="#38536a", arrowsize=0.75, penwidth=1.25];
+ graph [label="03   |   ONLINE EXAM LIFECYCLE\nQuestion snapshots · answer history · final scoring", rankdir=TB];
+ setup [label="Teacher prepares exam\nQuestion bank · standalone questions · reusable groups",fillcolor="#e9f3ff",color="#83a9d3"];
+ publish [label="Publish exam\nSet availability and attempt limits"];
+ start [label="Student starts attempt\nPOST /student/exams/{examUuid}/attempts",fillcolor="#e9f3ff",color="#83a9d3"];
+ validation [label="Eligible to start?",shape=diamond,style=filled];
+ reject [label="Reject request\nNot published / outside window / limit exceeded",fillcolor="#fcebea",color="#d29d9a"];
+ snapshot [label="Create attempt · snapshot selected questions\nRandomly select from configured pools",fillcolor="#e7f5ee",color="#89b9a0"];
+ answer [label="IN_PROGRESS\nPersist answer updates and history",fillcolor="#e7f5ee",color="#89b9a0"];
+ submit [label="Student submits or scheduled auto-submit"];
+ result [label="Finalize answers · apply scoring rules\nPersist and return attempt result",fillcolor="#e7f5ee",color="#89b9a0"];
+ setup -> publish -> start -> validation; validation -> snapshot [label=" yes"]; validation -> reject [label=" no"]; snapshot -> answer -> submit -> result;
+ answer -> answer [label=" save updates"]; {rank=same;snapshot;reject}
+}

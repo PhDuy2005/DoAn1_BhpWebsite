@@ -1,0 +1,20 @@
+digraph G { graph [bgcolor="#ffffff", pad="0.30", nodesep="0.45", ranksep="0.65", fontname="Lato", fontsize=22, fontcolor="#172b42", labelloc=t, labeljust=l, splines=polyline];
+node [shape=box, style="rounded,filled", color="#b7c9d8", fillcolor="#f1f6fb", fontname="Lato", fontsize=13, fontcolor="#172b42", margin="0.20,0.14", penwidth=1.2];
+edge [color="#49677f", fontname="Lato", fontsize=10, fontcolor="#38536a", arrowsize=0.75, penwidth=1.25];
+ graph [label="01   |   SYSTEM ARCHITECTURE\nBHP Website · Docker Compose deployment", rankdir=TB];
+ user [label="Teacher / Staff / Student\nWeb browser", fillcolor="#e9edf3"];
+ subgraph cluster_stack {label="Docker Compose · doan1"; color="#cbd5e1"; style="rounded"; fontname="Lato"; fontsize=13; fontcolor="#526477"; margin=20;
+ fe [label="Frontend\nReact + TypeScript · Nginx\nHTTP :3000", fillcolor="#e9f3ff", color="#83a9d3"];
+ gw [label="API Gateway\nSpring Cloud Gateway MVC\nREST :8084", fillcolor="#dcecff", color="#83a9d3"];
+ ms [label="Management Service\nSpring Boot · REST :8081\ngRPC :9092", fillcolor="#e7f5ee", color="#89b9a0"];
+ es [label="Exam Service\nSpring Boot · REST :8080", fillcolor="#e7f5ee", color="#89b9a0"];
+ ss [label="Scoring Service\nPython · OpenCV · PyMuPDF\ngRPC :50051", fillcolor="#fff1de", color="#d9b37e"];
+ mdb [label="Management DB\nMySQL 8.4 · da1", shape=cylinder, fillcolor="#f1eef9", color="#b0a0cf"];
+ edb [label="Exam DB\nMySQL 8.4 · exam_service", shape=cylinder, fillcolor="#f1eef9", color="#b0a0cf"];
+ vol [label="Shared exam-storage\n/data/exam-service", shape=cylinder, fillcolor="#f1eef9", color="#b0a0cf"];
+ {rank=same;ms;es;ss} {rank=same;mdb;edb;vol}
+ gw -> ms [label=" REST"]; gw -> es [label=" REST"];
+ es -> ms [label=" ResolveStudents · gRPC", constraint=false]; es -> ss [label=" ReadOmr · gRPC stream", constraint=false];
+ ms -> mdb [label=" SQL"]; es -> edb [label=" SQL"]; es -> vol [label=" read / write"]; ss -> vol [label=" read / write"];
+ } user -> fe [label=" HTTP"]; user -> gw [label=" Browser API calls", style=dashed]; fe -> gw [style=invis];
+}
