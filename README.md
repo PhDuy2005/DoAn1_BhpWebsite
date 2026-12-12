@@ -8,6 +8,17 @@
 
 Developed as an academic software engineering project at the University of Information Technology, VNU-HCM. The project brings administrative workflows and student assessment into a single web application, while separating business domains into independently maintained services.
 
+![BHP Website landing page from the project report](docs/images/screenshots/landing.png)
+
+## Contents
+
+- [Highlights](#highlights) · [Screenshots](#screenshots)
+- [Architecture](#architecture) · [Engineering decisions](#engineering-decisions) · [Key workflows](#key-workflows)
+- [Repositories](#repositories) · [Technology stack](#technology-stack)
+- [Quick start](#quick-start) · [Configuration and security](#configuration-and-security)
+- [API and service contracts](#api-and-service-contracts) · [Quality and CI](#quality-and-ci)
+- [Additional documentation](#additional-documentation) · [Project context](#project-context)
+
 ## Highlights
 
 - **Learning operations:** student registration, student and staff records, grade and study-period management, weekly schedules, attendance, teaching resources, costs and penalties.
@@ -21,6 +32,15 @@ Developed as an academic software engineering project at the University of Infor
 ![System architecture](docs/images/architecture.png)
 
 The React application is served by Nginx. Browser API calls go to the gateway, which forwards requests to the appropriate Spring Boot service. Management Service issues JWTs and owns student/operational data; Exam Service handles exam rules and final scoring. Scoring Service detects marks and streams structured page results back to Exam Service. Both services access the shared exam-storage volume, while the two business services maintain separate MySQL databases.
+
+## Engineering decisions
+
+| Problem | Implementation and benefit | Trade-off |
+| --- | --- | --- |
+| Separate learning operations from examination | Management and Exam own separate schemas in separate MySQL instances in Compose. The Gateway gives browser clients one REST entry point, and Exam resolves student identifiers through Management gRPC. | Cross-service workflows depend on service availability and timeouts. The Gateway routes requests and handles CORS. Authorization stays with downstream services. |
+| Process scanned PDFs without holding the upload request open | Exam creates an asynchronous job and receives page results from Scoring over a server-streaming RPC. Exam maps recognized marks to the paper snapshot and owns final scoring. | Clients poll for progress. Each page can fail independently, and shared storage couples the two services to a common mount. |
+| Preserve the questions a student received | Exam snapshots selected questions for attempts and generated papers. This lets scoring use the version attached to the attempt or paper. | Snapshots duplicate data and require a policy for correcting questions after an attempt starts or a paper is generated. |
+| Coordinate builds across separate repositories | The integration repository stores shared Protobuf contracts and pins each component through a gitlink. This makes the set of source revisions explicit. | A component merge requires a follow-up gitlink update to enter the integrated stack. Standalone builds may still need the integration checkout for the shared contracts. |
 
 ## Repositories
 
@@ -46,6 +66,8 @@ The exam is configured and published. When an eligible student starts an attempt
 
 ![OMR workflow](docs/images/omr-workflow.png)
 
+[Open the full-size OMR diagram](docs/images/omr-workflow.svg)
+
 A scanned PDF is uploaded to Exam Service, which creates a job and returns HTTP 202. An asynchronous worker calls `ReadOmr` on Scoring Service. Each streamed page carries detected student/paper codes, section answers or an error. Exam Service resolves the student through Management Service, maps answers to the exam-paper snapshot, applies scoring rules and persists page results. Clients can poll the job endpoint for progress and results.
 
 ### OMR recognition example
@@ -68,30 +90,31 @@ The actual recognition output highlights detected bubbles in the paper code and 
 
 ## Quick start
 
-**Prerequisites:** Git with access to every submodule, Docker Engine/Desktop and Docker Compose v2.
+Install Git, Docker Engine or Docker Desktop, and Docker Compose v2. A credential-free recursive clone of the documented revision succeeded with all five submodules. If a component becomes private, Git must have read access to its pinned revision.
 
 ```bash
 git clone --recurse-submodules https://github.com/PhDuy2005/DoAn1_BhpWebsite.git
 cd DoAn1_BhpWebsite
 cp .env.example .env
 # PowerShell alternative: Copy-Item .env.example .env
-# Edit .env before starting the stack.
-docker compose up --build -d
-docker compose ps
+git submodule status --recursive
 ```
 
-Open [Frontend](http://localhost:3000) or [Gateway Swagger UI](http://localhost:8084/swagger-ui.html). Database host ports are `3307` (management) and `3308` (exam); containers use port `3306` internally. The root `db-dump/` scripts initialize empty MySQL data volumes on first startup.
+Set `JWT_SECRET` and both database passwords in `.env`. Follow the [Docker run guide](DOCKER.md) to start with isolated databases, check readiness, access the [frontend](http://localhost:3000) and [Gateway Swagger UI](http://localhost:8084/swagger-ui.html), and stop the stack. The default Compose file imports the tracked SQL dumps on first startup. Use the guide's empty-database override for a public portfolio or when the data provenance is unconfirmed.
 
-```bash
-docker compose logs -f exam-service scoring-service
-docker compose down
-```
-
-For existing clones, run `git submodule update --init --recursive`. This checks out the pinned revisions, not every remote branch tip. Do not use `docker compose down -v` unless you intend to delete local database and exam-storage volumes.
+For existing clones, run `git submodule update --init --recursive` to check out the pinned revisions. Use component READMEs for native tooling and standalone prerequisites.
 
 ## Configuration and security
 
-Use `.env.example` as a template. Set a fresh Base64-encoded `JWT_SECRET` shared by Management and Exam services; change the database passwords and configure SMTP only if required. The repository contains development defaults, which must not be used in production. Restrict exposed database/gRPC/Actuator ports, use HTTPS and manage secrets outside version control. Do not publish real student records, answer sheets or database exports.
+The Compose stack uses development defaults, including published service ports, root database users, broad Management Actuator exposure and diagnostic logging. For any public environment, use TLS, restrict CORS and network exposure, use least-privilege database users, limit Actuator exposure and keep secrets and SMTP credentials outside Git. Review database dumps, answer sheets and diagnostic images for personal data before sharing them.
+
+```bash
+openssl rand -base64 64
+```
+
+Use the generated value as the shared `JWT_SECRET` for Management and Exam. Keep `GEMINI_API_KEY` empty. Vite can substitute it into browser code if referenced, and the Compose frontend build passes only the two public API URL variables. For native frontend development, Vite reads the `.env` in the parent directory of `Project_1`.
+
+The Gateway's multipart limits are 100 MB per file and 110 MB per request. Management and Exam each default to 50 MB per file and per request, so downstream services enforce the tighter ceiling, including multipart overhead. Gateway rate-limit settings are present, but no enforcement was identified at the documented revision.
 
 ## API and service contracts
 
@@ -119,21 +142,24 @@ DoAn1_BhpWebsite/
 
 ## Quality and CI
 
-The common GitHub Actions workflow checks Java builds/tests, Python compilation and smoke imports, frontend type checking/build, and Docker image builds. This describes the configured pipeline, not a claim that its latest execution passed.
+The Common CI workflow defines Java builds and tests, Python compile and smoke checks, frontend type checking and build, and Docker builds. [Run #10](https://github.com/PhDuy2005/DoAn1_BhpWebsite/actions/runs/48916606229) failed while fetching the integration repository during checkout. Build and test steps did not run. See the [verification report](docs/reviews/readme-improvement-report.md) for local checks and remaining gates.
+
+The recognition example above illustrates the OMR output. The [evaluation plan](docs/omr-evaluation.md) defines how to measure accuracy, processing time and failed-page rate on a labeled synthetic dataset.
 
 ## Additional documentation
 
 - [Docker run guide](DOCKER.md)
 - [Management business summary](Management%20Service%20(MS)%20-%20Business%20Summary.md)
+- [Management database design](%F0%9F%93%98%20Management%20Service%20Database%20Design%20(Final%20Version).md)
 - [Exam database specification](Exam%20Service%20(ES)%20-%20Database%20Schema%20Specification.md)
+- [Frontend development notes](https://github.com/TuantdUIT/Project_1/tree/APIGateway_implement)
+- [Repository layout](#repository-layout) · [API and service contracts](#api-and-service-contracts) · [Troubleshooting](DOCKER.md#troubleshooting)
 
 ## Screenshots
 
 Screenshots from the academic project report, with visible identifying details masked in selected images. These illustrate the report-time UI, not a verified capture of the latest HEAD.
 
-| Landing page | Management dashboard |
-| --- | --- |
-| ![Landing page](docs/images/screenshots/landing.png) | ![Management dashboard](docs/images/screenshots/dashboard.png) |
+![Management dashboard from the project report](docs/images/screenshots/dashboard.png)
 
 | Timetable management | Question bank |
 | --- | --- |
@@ -146,5 +172,4 @@ Screenshots from the academic project report, with visible identifying details m
 
 ## Project context
 
-Academic project, Faculty of Software Engineering, UIT – VNU-HCM.
-<!-- Add confirmed project members, supervisor and license if appropriate. -->
+Academic project, Faculty of Software Engineering, UIT – VNU-HCM. The integration repository has no published license file. Individual contribution attributions are pending team confirmation.
